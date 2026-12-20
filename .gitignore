@@ -1,0 +1,6 @@
+# Build output
+/target/
+/dist/
+
+# Legacy 1.x installer script kept only as a reference while porting
+/installer/codex-usage-monitor.legacy.iss

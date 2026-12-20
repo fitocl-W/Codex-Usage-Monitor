@@ -1,52 +1,78 @@
-# Codex Usage Monitor 1.3
+# Codex 用量监视器
 
-在 Codex 客户端中显示上下文占用和 Token 用量，支持十套配色与四种布局，共 40 种组合。
+在 Codex 桌面版的输入框旁加一个上下文用量圆环，点开就能看到当前会话的 Token 明细。数据只读取本机的会话日志，不联网。
 
-## 效果预览
+![圆环与用量面板](docs/images/hero.png)
 
-![原有五套主题效果预览](assets/github-preview.png)
+- **随时可见**：圆环和百分比紧挨模型名称，发送消息、切换会话时数值不闪烁
+- **明细面板**：上下文占用、缓存命中率、未缓存输入、缓存读取、输出
+- **4 种布局 × 10 种配色**：悬浮预览，点击应用，设置自动保存
+- **轻量**：Rust 编写，单个 1 MB 的程序，后台常驻内存约 10 MB，无需 Node.js
 
-![新增五套主题效果预览](assets/new-themes-preview.png)
+## 外观
 
+**布局**
 
+![四种布局](docs/images/layouts.png)
 
-## 1. 准备环境
+**配色**
 
-先安装官方 Codex 客户端，并确保电脑已安装 Node.js 22 或更高版本。
+![十种配色](docs/images/palettes.jpg)
 
-推荐先下载并安装 **PowerShell 7 稳定版**：[微软官方安装说明](https://learn.microsoft.com/zh-cn/powershell/scripting/install/installing-powershell-on-windows)。也可以在终端执行：
+点面板右上角的外观按钮打开选择菜单：
+
+<img src="docs/images/appearance-menu.png" alt="外观菜单" width="480">
+
+## 安装
+
+系统要求：Windows 10 / 11（x64），已安装官方 Codex 桌面版（Microsoft Store 版或独立安装版）。
+
+1. 从 [Releases](https://github.com/fitocl-W/Codex-Usage-Monitor/releases/latest) 下载 `CodexUsageMonitorSetup-<版本>.exe`
+2. 运行安装程序，可自选安装位置，无需管理员权限
+3. 安装后桌面和开始菜单会出现 **ChatGPT** 快捷方式（Codex 图标），以后都从它启动 Codex
+
+从 1.x 版本升级时直接覆盖安装即可，旧的 Node 运行时和脚本会被自动清理。
+
+## 使用
+
+- 通过 **ChatGPT** 快捷方式启动 Codex，几秒后输入框旁出现圆环
+- 点击圆环展开面板，再次点击或点击别处收起
+- 如果 Codex 已经从其他入口打开，程序会提示先完全退出 Codex（包括托盘图标），再从快捷方式启动
+- 外观设置保存在 `%LOCALAPPDATA%\CodexUsageMonitor\ui-settings.json`
+
+> 若启动时提示“拒绝访问”，通常是安全软件（如腾讯电脑管家、360）拦截了启动 Codex 的操作，请在其中将本程序加入信任。
+
+## 卸载
+
+在 Windows **设置 → 应用** 中卸载“Codex 用量监视器”。卸载时会移除注入的界面、停止后台并删除快捷方式；外观设置文件会保留。
+
+## 工作原理与安全说明
+
+程序以 `--remote-debugging-port=9335` 启动 Codex，通过 Chrome DevTools 协议（CDP）向界面注入圆环和面板，同时读取 `~/.codex/sessions` 下的会话日志计算用量。
+
+调试端口只监听 `127.0.0.1`，但 **Codex 运行期间，本机同一用户下的任何程序都能连接它并操作 Codex 界面**。请不要在共用或不可信的电脑上使用。
+
+## 从源码构建
+
+需要 Rust（stable，MSVC 工具链）和 [Inno Setup 6](https://jrsoftware.org/isinfo.php)。
 
 ```powershell
-winget install --id Microsoft.PowerShell --source winget
+.\build.ps1
 ```
 
-安装完成后，关闭并重新打开终端。
+生成 `dist\CodexUsageMonitorSetup-<版本>.exe`。目录结构：
 
-## 2. 安装 Monitor
+| 目录 | 内容 |
+|---|---|
+| `crates/app` | 主程序：启动 Codex、管理后台、安装/卸载 |
+| `crates/inject` | CDP 连接与界面注入 |
+| `crates/usage` | 会话日志解析与用量统计 |
+| `crates/setup` | 快捷方式与图标 |
+| `ui/` | 注入到 Codex 的界面脚本 |
+| `installer/` | 安装程序脚本与图片 |
 
-完整解压安装包，打开 `codex-usage-monitor-windows-1.3` 文件夹，在文件夹空白处右键，选择“在终端中打开”。确认当前路径下能看到 `install.ps1`，执行：
+排查问题时可运行 `codex-usage-monitor.exe --diagnose` 查看 Codex 安装位置、调试端口和后台状态。
 
-```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-```
+## 许可
 
-安装成功后，桌面会生成 **Codex Usage Monitor** 图标。请保留安装包内的文件，不要删除 `NOTICE.md`、`VERSION` 等安装清单要求的文件。
-
-## 3. 启动与使用
-
-1. 保存正在进行的工作，彻底退出 Codex，关闭所有 Codex 窗口；如果托盘里仍有 Codex，请选择“退出”。
-2. 双击桌面新生成的 **Codex Usage Monitor** 图标，打开 Codex。
-3. 点击模型名称左侧的圆环和百分比，即可打开统计面板；鼠标移出后保持打开。再次点击入口、点击面板外部或按 Esc 关闭。
-4. 点击面板右下角的实心圆，打开外观菜单。配色与布局可独立选择；悬浮即时预览，点击应用并自动保存，菜单保持打开。移出菜单恢复已确认组合，按 Esc 收起菜单。
-
-以后需要显示统计面板时，请使用 **Codex Usage Monitor** 图标启动 Codex。
-
-主题顺序：简洁白色 → 暖橙磨砂 → 橄榄荧光 → 纸上粉彩 → 山野晨光 → 石墨仪表 → 雾绿透光 → 白岩留白 → 青叶生长 → 暮色琥珀。点击面板右下角圆点打开菜单，配色与布局分别保存并同步到其他窗口。
-
-## 配色与布局组合
-
-![组合菜单预览](assets/combinations-preview.png)
-
-布局包括默认布局、终端观测、蓝图刻度和赤陶刊页。切换布局保留配色，切换配色保留布局；旧设置会保留主题并采用默认布局。
-
-缺失用量数据时显示 0，日志报告新的数据后自动更新。入口使用固定百分比字形定位，圆环可见轮廓底端与百分比文字底端对齐。
+[MIT](LICENSE)。第三方来源与字体许可见 [NOTICE.md](NOTICE.md)。本项目为非官方工具，与 OpenAI 无关。

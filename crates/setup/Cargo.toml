@@ -1,0 +1,19 @@
+[package]
+name = "cum-setup"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Decode the Codex Store logo and re-encode the black copy for the shortcut icon.
+png = "0.18"
+
+[dependencies.windows]
+workspace = true
+features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+]
